@@ -4,11 +4,15 @@ import { create } from 'zustand';
 import type { AttackKind, Route, ShieldConfig, SiteId } from '@/lib/engine/types';
 
 /**
- * Cross-device link ("room"). BroadcastChannel (lib/sync.ts) only reaches tabs of
- * the same browser; a room lets a laptop and a phone share one drill. Every
- * device still runs its own simulation. What is shared, through /api/room, is
- * the list of running attacks and the shield settings. Each device polls the
- * room and applies what changed.
+ * Live demo ("room"). BroadcastChannel (lib/sync.ts) only reaches tabs of the
+ * same browser; a room lets the presenter's laptop drive every phone in the
+ * audience. Every device still runs its own simulation. What is shared, through
+ * /api/room, is the list of running attacks and the shield settings.
+ *
+ * - The presenter creates the room and keeps its host key; only the presenter's
+ *   attacks and settings are sent to the room.
+ * - Phones join by scanning a QR code (?room=CODE), poll the room and apply what
+ *   changed, and send a presence ping so the big screen can count them.
  */
 export interface RoomAttackView {
   siteId: SiteId;
@@ -24,9 +28,10 @@ interface RoomResponse {
   code: string;
   v: number;
   store: 'supabase' | 'memory';
-  devices: number;
+  viewers: number | null;
   config: Partial<ShieldConfig> | null;
   attacks: RoomAttackView[];
+  hostKey?: string;
   error?: string;
 }
 
@@ -41,20 +46,27 @@ export interface RoomHandlers {
 type Status = 'off' | 'connecting' | 'live' | 'error';
 interface RoomUi {
   code: string | null;
+  isHost: boolean;
   status: Status;
-  devices: number;
+  viewers: number | null;
   store: 'supabase' | 'memory' | null;
   error: string | null;
 }
 
-export const useRoom = create<RoomUi>(() => ({ code: null, status: 'off', devices: 0, store: null, error: null }));
+export const useRoom = create<RoomUi>(() => ({ code: null, isHost: false, status: 'off', viewers: null, store: null, error: null }));
 
 const KEY = 'smartshield-room';
+const HOST_KEY = 'smartshield-room-host';
 const POLL_MS = 1500;
+const PRESENCE_MS = 10000;
 const CODE_RE = /^[A-HJKMNP-Z2-9]{6}$/;
 
-const read = () => { try { return localStorage.getItem(KEY); } catch { return null; } };
-const write = (v: string | null) => { try { if (v) localStorage.setItem(KEY, v); else localStorage.removeItem(KEY); } catch { /* ignore */ } };
+const read = (k: string) => { try { return localStorage.getItem(k); } catch { return null; } };
+const write = (k: string, v: string | null) => { try { if (v) localStorage.setItem(k, v); else localStorage.removeItem(k); } catch { /* ignore */ } };
+
+function readHost(): { code: string; hostKey: string } | null {
+  try { const h = JSON.parse(read(HOST_KEY) || 'null'); return h && typeof h.code === 'string' && typeof h.hostKey === 'string' ? h : null; } catch { return null; }
+}
 
 export function normaliseCode(raw: string) {
   const c = raw.trim().toUpperCase().replace(/[^A-Z0-9]/g, '');
@@ -62,15 +74,17 @@ export function normaliseCode(raw: string) {
 }
 
 export function createRoomLink(h: RoomHandlers) {
-  const clientId = Math.random().toString(36).slice(2, 12);
+  const clientId = Math.random().toString(36).slice(2, 14);
   let timer: ReturnType<typeof setTimeout> | null = null;
+  let presence: ReturnType<typeof setInterval> | null = null;
+  let hostKey: string | null = null;
   let lastV = 0;
   let roomSites = new Set<SiteId>();
   let lastConfig = '';
   let started = false;
 
   function apply(r: RoomResponse) {
-    useRoom.setState({ status: 'live', devices: r.devices, store: r.store, error: null });
+    useRoom.setState({ status: 'live', viewers: r.viewers, store: r.store, error: null });
     if (r.v <= lastV) return;
     lastV = r.v;
     const local = h.getLocal();
@@ -102,11 +116,11 @@ export function createRoomLink(h: RoomHandlers) {
     const code = useRoom.getState().code;
     if (!code) return;
     try {
-      const res = await fetch(`/api/room/${code}?client=${clientId}`, { cache: 'no-store' });
+      const res = await fetch(`/api/room/${code}`);
       const r = (await res.json()) as RoomResponse;
       if (useRoom.getState().code !== code) return;
-      if (res.status === 404) fail(code, 'This link code has expired or does not exist on this server.');
-      else if (!r.ok) fail(code, r.error || 'The room could not be read.');
+      if (res.status === 404) fail(code, 'This live demo has ended or the code is wrong.');
+      else if (!r.ok) fail(code, r.error || 'The live demo could not be read.');
       else apply(r);
     } catch {
       fail(code, 'Cannot reach the server. Retrying…');
@@ -119,27 +133,39 @@ export function createRoomLink(h: RoomHandlers) {
     timer = useRoom.getState().code ? setTimeout(poll, POLL_MS) : null;
   }
 
+  function ping() {
+    const code = useRoom.getState().code;
+    if (!code || hostKey) return;
+    fetch(`/api/room/${code}/presence`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ clientId }), keepalive: true }).catch(() => {});
+  }
+
   function enter(code: string) {
     lastV = 0;
     roomSites = new Set();
     lastConfig = '';
-    write(code);
-    useRoom.setState({ code, status: 'connecting', error: null, devices: 0 });
-    if (started) void poll();
+    const host = readHost();
+    hostKey = host && host.code === code ? host.hostKey : null;
+    write(KEY, code);
+    useRoom.setState({ code, isHost: !!hostKey, status: 'connecting', error: null, viewers: null });
+    if (presence) clearInterval(presence);
+    presence = null;
+    if (!started) return;
+    void poll();
+    if (!hostKey) { ping(); presence = setInterval(ping, PRESENCE_MS); }
   }
 
   async function send(body: Record<string, unknown>) {
     const code = useRoom.getState().code;
-    if (!code) return;
+    if (!code || !hostKey) return; // audience devices never change the shared demo
     try {
-      const res = await fetch(`/api/room/${code}`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ ...body, clientId }) });
+      const res = await fetch(`/api/room/${code}`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ ...body, hostKey }) });
       const r = (await res.json()) as RoomResponse;
       if (r.ok && useRoom.getState().code === code) {
         // Our own change: record it as known so the next poll doesn't undo it.
         lastV = Math.max(lastV, r.v);
         roomSites = new Set(r.attacks.map((a) => a.siteId));
         if (r.config) lastConfig = JSON.stringify(r.config);
-        useRoom.setState({ status: 'live', devices: r.devices, store: r.store, error: null });
+        useRoom.setState({ status: 'live', viewers: r.viewers, store: r.store, error: null });
       }
     } catch { /* the next poll reports connection problems */ }
   }
@@ -150,10 +176,10 @@ export function createRoomLink(h: RoomHandlers) {
       if (started || typeof window === 'undefined') return;
       started = true;
       const fromUrl = normaliseCode(new URLSearchParams(window.location.search).get('room') || '');
-      const code = fromUrl || normaliseCode(read() || '');
+      const code = fromUrl || normaliseCode(read(KEY) || '');
       if (code) enter(code);
     },
-    /** New room seeded with this device's attacks and settings. */
+    /** Presenter: new room seeded with this device's attacks and settings. */
     async create() {
       useRoom.setState({ status: 'connecting', error: null });
       const local = h.getLocal();
@@ -162,27 +188,26 @@ export function createRoomLink(h: RoomHandlers) {
         const res = await fetch('/api/room', {
           method: 'POST',
           headers: { 'content-type': 'application/json' },
-          body: JSON.stringify({ clientId, config: local.config, attacks: local.attacks.map((a) => ({ ...a, remainingSec: a.durationSec - (now - a.startedAt) / 1000 })) }),
+          body: JSON.stringify({ config: local.config, attacks: local.attacks.map((a) => ({ ...a, remainingSec: a.durationSec - (now - a.startedAt) / 1000 })) }),
         });
         const r = (await res.json()) as RoomResponse;
-        if (!r.ok) throw new Error(r.error || 'create_failed');
+        if (!r.ok || !r.hostKey) throw new Error(r.error || 'create_failed');
+        write(HOST_KEY, JSON.stringify({ code: r.code, hostKey: r.hostKey }));
         enter(r.code);
         apply(r);
       } catch {
-        useRoom.setState({ status: 'error', error: 'Could not create a link code. Check the connection and try again.' });
+        useRoom.setState({ status: 'error', error: 'Could not start the live demo. Check the connection and try again.' });
       }
     },
-    join(raw: string) {
-      const code = normaliseCode(raw);
-      if (!code) { useRoom.setState({ status: 'error', error: 'A link code has 6 letters and digits.' }); return false; }
-      enter(code);
-      return true;
-    },
+    /** Leave (audience) or end (presenter) the live demo on this device. */
     leave() {
-      write(null);
+      write(KEY, null);
+      write(HOST_KEY, null);
+      hostKey = null;
       if (timer) clearTimeout(timer);
-      timer = null;
-      useRoom.setState({ code: null, status: 'off', devices: 0, store: null, error: null });
+      if (presence) clearInterval(presence);
+      timer = presence = null;
+      useRoom.setState({ code: null, isHost: false, status: 'off', viewers: null, store: null, error: null });
     },
     launch(a: { siteId: SiteId; kind: AttackKind; route: Route; intensity: number; durationSec: number }) {
       void send({ type: 'launch', attack: { ...a, remainingSec: a.durationSec } });

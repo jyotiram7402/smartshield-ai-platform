@@ -36,14 +36,17 @@ export function cleanConfig(raw: unknown): Record<string, unknown> | null {
   return Object.keys(out).length ? out : null;
 }
 
-/** What a client receives: remaining seconds come from the server clock, so device clocks don't matter. */
-export function roomView(code: string, s: RoomState, store: StoreKind, now = Date.now()) {
+/**
+ * What a client receives (never the host key). Remaining seconds come from the
+ * server clock, so device clocks don't matter. `viewers` is null when unknown.
+ */
+export function roomView(code: string, s: RoomState, store: StoreKind, viewers: number | null, now = Date.now()) {
   return {
     ok: true,
     code,
     v: s.v,
     store,
-    devices: Math.max(1, Object.keys(s.clients).length),
+    viewers,
     config: s.config,
     attacks: s.attacks.map((a) => ({ siteId: a.siteId, kind: a.kind, route: a.route, intensity: a.intensity, durationSec: a.durationSec, remainingSec: Math.max(0, (a.endsAt - now) / 1000) })),
   };

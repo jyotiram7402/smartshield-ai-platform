@@ -79,13 +79,20 @@ SUPABASE_SERVICE_ROLE_KEY=<service role key>
 The service-role key is only ever used server-side (route handler); RLS stays enabled.
 `GET /api/incidents` returns the 50 most recent rows.
 
-### Linking devices (laptop + phone)
+### Live demo for an audience (QR codes)
 
 Each browser runs its own simulation, so an attack started on a laptop does not
-reach a phone by itself. Press **Link device** in the console top bar to get a
-6-character code, then open the link (or type the code) on the other device.
-Running attacks and shield settings are then shared through `/api/room/<code>`,
-which every linked device polls every 1.5 s.
+reach a phone by itself. Press **Live demo** in the console top bar, then
+**Start live demo**: the big screen shows one QR code per demo site. Anyone who
+scans a code opens that site on their phone, and it follows the attacks and the
+shield switch from the presenter's console.
+
+- Running attacks and shield settings are shared through `/api/room/<code>`,
+  which every phone polls every 1.5 s. Vercel's CDN may serve that read for up
+  to 1 s, so a full room costs about one database read a second.
+- Only the presenter's browser holds the room's host key, so phones can follow
+  the demo but never change it.
+- Phones send a presence ping every 10 s; the big screen shows how many are connected.
 
 Rooms are stored in Supabase when it is configured. Run this SQL once:
 
@@ -96,7 +103,22 @@ create table if not exists public.rooms (
   updated_at timestamptz not null default now()
 );
 alter table public.rooms enable row level security;
+
+create table if not exists public.room_viewers (
+  code      text not null,
+  client_id text not null,
+  seen_at   timestamptz not null default now(),
+  primary key (code, client_id)
+);
+alter table public.room_viewers enable row level security;
+
+-- Newer Supabase projects don't grant table access automatically.
+grant select, insert, update, delete on public.rooms, public.room_viewers, public.incidents to service_role;
+grant usage, select on all sequences in schema public to service_role;
+notify pgrst, 'reload schema';
 ```
+
+Without `room_viewers` the demo still works; the big screen just shows no phone count.
 
 Without Supabase, rooms live in the server's memory. That works for `npm run dev`
 (open `http://<laptop-wifi-ip>:3100` on the phone), but on Vercel separate
