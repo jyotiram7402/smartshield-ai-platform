@@ -79,6 +79,29 @@ SUPABASE_SERVICE_ROLE_KEY=<service role key>
 The service-role key is only ever used server-side (route handler); RLS stays enabled.
 `GET /api/incidents` returns the 50 most recent rows.
 
+### Linking devices (laptop + phone)
+
+Each browser runs its own simulation, so an attack started on a laptop does not
+reach a phone by itself. Press **Link device** in the console top bar to get a
+6-character code, then open the link (or type the code) on the other device.
+Running attacks and shield settings are then shared through `/api/room/<code>`,
+which every linked device polls every 1.5 s.
+
+Rooms are stored in Supabase when it is configured. Run this SQL once:
+
+```sql
+create table if not exists public.rooms (
+  code       text primary key,
+  state      jsonb not null,
+  updated_at timestamptz not null default now()
+);
+alter table public.rooms enable row level security;
+```
+
+Without Supabase, rooms live in the server's memory. That works for `npm run dev`
+(open `http://<laptop-wifi-ip>:3100` on the phone), but on Vercel separate
+serverless instances do not share memory, so set up the table for the public site.
+
 ## Demo script (5 minutes)
 
 1. **Landing page** — the pitch, the five-stage pipeline, the four models, what it stops.
