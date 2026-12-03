@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { Switch } from '@/components/ui/switch';
 import { LogoMark } from '@/components/layout/logo';
+import { DeviceLink } from '@/components/layout/device-link';
 import { useSim } from '@/lib/store';
 import { cn, fmt } from '@/lib/utils';
 
@@ -41,6 +42,7 @@ export function Topbar() {
           {connected ? 'Gateway connected' : 'Connecting…'}
           <span className="font-mono tabular-nums text-foreground">{fmt.int(rps)} req/s</span>
         </span>
+        <DeviceLink />
         <span className="hidden h-5 w-px bg-border sm:block" />
         <label className="flex cursor-pointer items-center gap-2">
           <span className={cn('font-medium', enabled ? 'text-foreground' : 'text-cyber-red')}>{enabled ? 'Shield on' : 'Shield off'}</span>
