@@ -1,5 +1,6 @@
 'use client';
 
+import { CountryTag } from '@/components/dashboard/country-tag';
 import { Badge } from '@/components/ui/badge';
 import { Progress } from '@/components/ui/progress';
 import { FEATURE_LABELS } from '@/lib/engine/features';
@@ -23,16 +24,16 @@ export function ModelBreakdown({ event, compact = false }: { event: TrafficEvent
   return (
     <div className={cn('space-y-4', compact && 'space-y-3')}>
       <div className="flex flex-wrap items-center gap-2 text-xs">
-        <span className="font-mono">{event.country.flag} {event.ip}</span>
+        <span className="font-mono"><CountryTag code={event.country.code} />{event.ip}</span>
         <span className="text-muted-foreground">{event.method} {event.path} · {event.siteId}</span>
         <ActionBadge e={event} />
         <Badge variant={d.classification === 'bot' ? 'destructive' : d.classification === 'suspicious' ? 'warning' : 'success'}>{d.classification}</Badge>
       </div>
 
       <div>
-        <div className="mb-1.5 flex items-center justify-between text-xs"><span className="font-semibold uppercase tracking-wider text-muted-foreground">Fused risk score</span><span className={cn('font-mono text-lg font-bold', d.score >= 0.85 ? 'text-cyber-red' : d.score >= 0.55 ? 'text-cyber-amber' : 'text-cyber-lime')}>{d.score.toFixed(3)}</span></div>
+        <div className="mb-1.5 flex items-center justify-between text-xs"><span className="font-medium text-muted-foreground">Fused risk score</span><span className={cn('font-mono text-lg font-bold', d.score >= 0.85 ? 'text-cyber-red' : d.score >= 0.55 ? 'text-cyber-amber' : 'text-cyber-lime')}>{d.score.toFixed(3)}</span></div>
         <div className="relative h-2 overflow-hidden rounded-full bg-muted">
-          <div className="absolute inset-y-0 left-0 rounded-full bg-gradient-to-r from-cyber-lime via-cyber-amber to-cyber-red" style={{ width: `${d.score * 100}%` }} />
+          <div className={cn('absolute inset-y-0 left-0 rounded-full', d.score >= 0.85 ? 'bg-cyber-red' : d.score >= 0.55 ? 'bg-cyber-amber' : 'bg-cyber-lime')} style={{ width: `${d.score * 100}%` }} />
         </div>
       </div>
 
@@ -55,7 +56,7 @@ export function ModelBreakdown({ event, compact = false }: { event: TrafficEvent
 
       {!compact && (
         <div>
-          <div className="mb-1.5 text-xs font-semibold uppercase tracking-wider text-muted-foreground">Feature vector (10)</div>
+          <div className="mb-1.5 text-xs font-medium text-muted-foreground">Feature vector (10)</div>
           <div className="grid grid-cols-2 gap-x-4 gap-y-1 rounded-lg border border-border/60 bg-muted/20 p-2.5 text-[11px]">
             {(Object.keys(FEATURE_LABELS) as (keyof Features)[]).map((k) => (
               <div key={k} className="flex justify-between gap-2"><span className="text-muted-foreground">{FEATURE_LABELS[k]}</span><span className="font-mono">{featureValue(k, f[k])}</span></div>
@@ -65,7 +66,7 @@ export function ModelBreakdown({ event, compact = false }: { event: TrafficEvent
       )}
 
       <div>
-        <div className="mb-1.5 text-xs font-semibold uppercase tracking-wider text-muted-foreground">Why</div>
+        <div className="mb-1.5 text-xs font-medium text-muted-foreground">Why</div>
         <ul className="space-y-1 text-xs">
           {d.explanations.map((x, i) => <li key={i} className="flex gap-2"><span className="text-primary">▸</span><span>{x}</span></li>)}
         </ul>

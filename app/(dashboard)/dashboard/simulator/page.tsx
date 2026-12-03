@@ -45,7 +45,7 @@ export default function SimulatorPage() {
           <CardHeader><CardTitle>Launch an attack</CardTitle><CardDescription>The simulator runs from the gateway host and targets the chosen route</CardDescription></CardHeader>
           <CardContent className="space-y-5">
             <div>
-              <p className="mb-2 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">Target site</p>
+              <p className="mb-2 text-xs font-medium text-muted-foreground">Target site</p>
               <div className="flex flex-wrap gap-2">
                 {sites.map((s) => (
                   <button key={s.id} type="button" onClick={() => setSiteId(s.id)} className={cn('inline-flex items-center gap-2 rounded-md border px-3 py-1.5 text-xs transition-colors', siteId === s.id ? 'border-primary bg-primary/10 text-primary' : 'border-border/60 text-muted-foreground hover:bg-muted/40')}>
@@ -56,7 +56,7 @@ export default function SimulatorPage() {
             </div>
 
             <div>
-              <p className="mb-2 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">Attack type</p>
+              <p className="mb-2 text-xs font-medium text-muted-foreground">Attack type</p>
               <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-3">
                 {ATTACK_LIBRARY.map((a) => (
                   <button key={a.kind} type="button" onClick={() => { setKind(a.kind); setIntensity(a.defaultIntensity); }} className={cn('rounded-lg border p-3 text-left transition-colors', kind === a.kind ? 'border-primary bg-primary/10' : 'border-border/60 hover:bg-muted/40')}>
@@ -68,7 +68,7 @@ export default function SimulatorPage() {
             </div>
 
             <div>
-              <p className="mb-2 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">Route</p>
+              <p className="mb-2 text-xs font-medium text-muted-foreground">Route</p>
               <div className="grid grid-cols-2 gap-2">
                 <button type="button" onClick={() => setRoute('direct')} className={cn('flex items-center justify-center gap-2 rounded-md border px-3 py-2 text-xs', route === 'direct' ? 'border-cyber-red bg-cyber-red/10 text-cyber-red' : 'border-border/60 text-muted-foreground')}><ShieldOff className="h-3.5 w-3.5" />DIRECT — bypass the gateway</button>
                 <button type="button" onClick={() => setRoute('shield')} className={cn('flex items-center justify-center gap-2 rounded-md border px-3 py-2 text-xs', route === 'shield' ? 'border-cyber-lime bg-cyber-lime/10 text-cyber-lime' : 'border-border/60 text-muted-foreground')}><ShieldCheck className="h-3.5 w-3.5" />SHIELD — through SmartShield ({enabled ? 'ON' : 'OFF'})</button>
@@ -90,7 +90,7 @@ export default function SimulatorPage() {
             </div>
 
             <div className="rounded-lg border border-border/60 bg-muted/20 p-3">
-              <p className="mb-2 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">One-click demo scenarios</p>
+              <p className="mb-2 text-xs font-medium text-muted-foreground">One-click demo scenarios</p>
               <div className="flex flex-wrap gap-2">
                 <Button size="sm" variant="outline" onClick={() => go({ siteId: 'northbolt', kind: 'flood', route: 'direct', intensity: 60, durationSec: 30 })}><ShieldOff className="h-3.5 w-3.5 text-cyber-red" />Flood NorthBolt DIRECT (goes down)</Button>
                 <Button size="sm" variant="outline" onClick={() => go({ siteId: 'northbolt', kind: 'flood', route: 'shield', intensity: 60, durationSec: 30, shield: true })}><ShieldCheck className="h-3.5 w-3.5 text-cyber-lime" />Same flood via SHIELD (stays up)</Button>
@@ -119,7 +119,7 @@ export default function SimulatorPage() {
                   <div className="mt-2 flex items-center gap-2"><Progress value={(100 * elapsed) / a.durationSec} /><span className="w-12 text-right font-mono text-muted-foreground">{Math.round(elapsed)}/{a.durationSec}s</span></div>
                   {a.route === 'shield' ? (
                     <>
-                      <div className="mt-3 text-center"><div className={cn('font-mono text-3xl font-bold', mit > 0.8 ? 'text-cyber-lime' : mit > 0.4 ? 'text-cyber-amber' : 'text-cyber-red')}>{fmt.pct(mit, 0)}</div><div className="text-[10px] uppercase tracking-wider text-muted-foreground">mitigated before the origin</div></div>
+                      <div className="mt-3 text-center"><div className={cn('font-mono text-3xl font-bold', mit > 0.8 ? 'text-cyber-lime' : mit > 0.4 ? 'text-cyber-amber' : 'text-cyber-red')}>{fmt.pct(mit, 0)}</div><div className="text-[11px] text-muted-foreground">mitigated before the origin</div></div>
                       <div className="mt-2 grid grid-cols-5 gap-1 text-center">
                         {[['Sent', st.sent, ''], ['Blocked', st.blocked, 'text-cyber-red'], ['Chall.', st.challenged, 'text-cyber-amber'], ['429', st.rateLimited, 'text-cyber-violet'], ['Allowed', st.allowed, 'text-cyber-lime']].map(([l, v, t]) => (
                           <div key={String(l)}><div className="text-[10px] text-muted-foreground">{l}</div><div className={cn('font-mono', String(t))}>{fmt.int(Number(v))}</div></div>

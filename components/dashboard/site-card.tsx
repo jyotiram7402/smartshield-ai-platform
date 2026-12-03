@@ -63,7 +63,7 @@ export function SiteCard({ site }: { site: SiteState }) {
 
         <div className="space-y-3 rounded-lg border border-border/60 p-3">
           <div className="flex items-center justify-between text-xs">
-            <span className="font-semibold uppercase tracking-wider text-muted-foreground">Attack drill</span>
+            <span className="font-medium text-muted-foreground">Attack drill</span>
             {attack && <Badge variant="warning" className="animate-glow gap-1"><Zap className="h-3 w-3" />{attack.kind} · {attack.route} · {Math.max(0, Math.round(attack.durationSec - (Date.now() - attack.startedAt) / 1000))}s</Badge>}
           </div>
           {attack ? (
@@ -109,7 +109,7 @@ export function SiteCard({ site }: { site: SiteState }) {
 function Stat({ label, value, tone }: { label: string; value: string; tone?: string }) {
   return (
     <div className="rounded border border-border/40 bg-muted/20 px-1.5 py-1.5">
-      <div className="text-[10px] uppercase tracking-wider text-muted-foreground">{label}</div>
+      <div className="text-[11px] text-muted-foreground">{label}</div>
       <div className={cn('font-mono text-sm', tone)}>{value}</div>
     </div>
   );

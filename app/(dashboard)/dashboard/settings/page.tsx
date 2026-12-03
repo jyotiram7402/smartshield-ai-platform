@@ -71,7 +71,7 @@ export default function SettingsPage() {
       <Card>
         <CardHeader><CardTitle>Effective configuration</CardTitle><CardDescription>As served by <span className="font-mono">GET /api/admin/state</span></CardDescription></CardHeader>
         <CardContent className="grid gap-4 lg:grid-cols-2">
-          <pre className="overflow-x-auto rounded-lg border border-border/60 bg-[#060a12] p-3 font-mono text-[11px] leading-relaxed text-cyber-lime">{JSON.stringify({ shield: { enabled: cfg.enabled, blockThreshold: cfg.blockThreshold, challengeThreshold: cfg.challengeThreshold }, rateLimit: { perIpRpm: cfg.perIpRpm }, ensemble: { weights: cfg.weights }, challenge: { ttlSeconds: 600, difficulty: 18 } }, null, 2)}</pre>
+          <pre className="overflow-x-auto rounded-lg border border-border/60 bg-background p-3 font-mono text-[11px] leading-relaxed text-cyber-lime">{JSON.stringify({ shield: { enabled: cfg.enabled, blockThreshold: cfg.blockThreshold, challengeThreshold: cfg.challengeThreshold }, rateLimit: { perIpRpm: cfg.perIpRpm }, ensemble: { weights: cfg.weights }, challenge: { ttlSeconds: 600, difficulty: 18 } }, null, 2)}</pre>
           <div className="space-y-2 text-xs text-muted-foreground">
             <div className="flex items-center gap-2 text-sm font-semibold text-foreground"><ShieldCheck className="h-4 w-4 text-cyber-lime" />Deployment</div>
             <p>Gateway <span className="font-mono">:5000</span> (Node.js · Express · Socket.IO) · AI engine <span className="font-mono">:8000</span> (Python · FastAPI · TensorFlow) · Dashboard <span className="font-mono">:3000</span> (Next.js) · Protected origins <span className="font-mono">:4001–4004</span>.</p>

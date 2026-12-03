@@ -1,16 +1,21 @@
 import type { LucideIcon } from 'lucide-react';
-import { Card } from '@/components/ui/card';
 import { cn } from '@/lib/utils';
 
-export function StatCard({ icon: Icon, label, value, sub, tone = 'text-primary', className }: { icon: LucideIcon; label: string; value: string; sub?: string; tone?: string; className?: string }) {
+/** One KPI cell. Colour is used only when the value carries a verdict. */
+export function StatCard({ label, value, sub, tone, className }: { icon?: LucideIcon; label: string; value: string; sub?: string; tone?: string; className?: string }) {
   return (
-    <Card className={cn('p-4', className)}>
-      <div className="flex items-center justify-between">
-        <span className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">{label}</span>
-        <Icon className={cn('h-4 w-4', tone)} />
+    <div className={cn('bg-card px-4 py-3.5', className)}>
+      <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
+        {tone && <span className={cn('h-1.5 w-1.5 rounded-full bg-current', tone)} />}
+        {label}
       </div>
-      <div className={cn('mt-2 font-mono text-2xl font-bold', tone)}>{value}</div>
-      {sub && <div className="mt-1 text-xs text-muted-foreground">{sub}</div>}
-    </Card>
+      <div className="mt-1.5 font-mono text-[22px] font-medium leading-none tabular-nums text-foreground">{value}</div>
+      {sub && <div className="mt-1.5 truncate text-xs text-muted-foreground">{sub}</div>}
+    </div>
   );
+}
+
+/** A row of KPIs sharing one frame, separated by hairlines rather than floating cards. */
+export function StatGrid({ children, className }: { children: React.ReactNode; className?: string }) {
+  return <div className={cn('grid gap-px overflow-hidden rounded-xl border border-border bg-border', className)}>{children}</div>;
 }
