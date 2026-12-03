@@ -1,152 +1,161 @@
 import Link from 'next/link';
-import { ArrowRight, Brain, Globe2, Layers, Lock, Radar, ShieldCheck, Zap, Activity, Eye } from 'lucide-react';
-import { Button } from '@/components/ui/button';
-import { Badge } from '@/components/ui/badge';
+import { ArrowRight, ArrowUpRight } from 'lucide-react';
+import { Wordmark } from '@/components/layout/logo';
 
-const STATS = [
-  { v: '0.914', l: 'Detection F1-score' },
-  { v: '0.970', l: 'ROC-AUC' },
-  { v: '2.06%', l: 'False-positive rate' },
-  { v: '61%', l: 'Flood traffic deflected' },
-  { v: '267 ms', l: 'Median added latency' },
+// Headline results, as reported in the SmartShield papers (validation-selected fusion).
+const RESULTS = [
+  { v: '0.991', l: 'F1-score', d: 'Bot-versus-human classification' },
+  { v: '0.32%', l: 'False-positive rate', d: 'Share of legitimate requests flagged' },
+  { v: '49 ms', l: 'Median end-to-end latency', d: 'With the decision cache; 209 ms without it' },
+  { v: '0.999', l: 'ROC-AUC', d: 'Ranking quality of the fused risk score' },
 ];
 
 const MODELS = [
-  { icon: Layers, name: 'Random Forest', w: '40%', d: 'Supervised bot / human classification on the ten behavioural features.' },
-  { icon: Radar, name: 'Isolation Forest', w: '20%', d: 'Unsupervised outlier detection — catches novel bots with no labels.' },
-  { icon: Brain, name: 'Autoencoder', w: '20%', d: 'Reconstruction error against a learned profile of normal traffic.' },
-  { icon: Activity, name: 'LSTM', w: '20%', d: 'Sequence model over each client’s recent requests — timing and order.' },
+  { name: 'Random Forest', kind: 'Supervised', d: 'Classifies each request as bot or human from the ten behavioural features.' },
+  { name: 'Isolation Forest', kind: 'Unsupervised', d: 'Flags outliers, so new bots with no labelled examples are still caught.' },
+  { name: 'Autoencoder', kind: 'Deep learning', d: 'Measures how far a request is from a learned profile of normal traffic.' },
+  { name: 'LSTM', kind: 'Deep learning', d: 'Reads each client’s recent requests as a sequence: timing and order.' },
 ];
 
-const PIPELINE = ['Rate limit', 'Feature extraction', 'AI scoring', 'Mitigation', 'Log & stream'];
+const PIPELINE = [
+  ['Rate limit', 'A per-IP token bucket absorbs the crudest floods before any scoring.'],
+  ['Extract features', 'Ten behavioural signals: request rate, session age, header anomalies, user-agent class, cookies, languages, referrer, method, challenge state and payload size.'],
+  ['Score', 'The four models score the request and a weighted fusion gives one risk score, with per-feature contributions.'],
+  ['Mitigate', 'Low risk is allowed, medium risk gets a JavaScript proof-of-work challenge, high risk is blocked with HTTP 403.'],
+  ['Log and stream', 'Every decision is stored and streamed to the dashboard over WebSocket.'],
+];
 
 const THREATS = [
-  ['Volumetric floods', 'Thousands of requests per second from rotating IPs aimed at taking a site offline.'],
-  ['Credential stuffing', 'Leaked username/password pairs replayed against login pages.'],
-  ['Scraping & price bots', 'Headless clients harvesting catalogues, prices and content.'],
+  ['Volumetric floods', 'Thousands of requests per second from rotating IPs, aimed at taking a site offline.'],
+  ['Credential stuffing', 'Leaked username and password pairs replayed against login pages.'],
+  ['Scraping and price bots', 'Headless clients harvesting catalogues, prices and articles.'],
   ['Vulnerability scanners', 'Automated probes for /wp-admin, /.env and other weak spots.'],
-  ['Inventory hoarding', 'Bots adding stock to carts so real customers cannot buy.'],
-  ['Fake accounts & spam', 'Scripted sign-ups and comment spam.'],
+  ['Inventory hoarding', 'Bots holding stock in carts so real customers cannot buy.'],
+  ['Fake sign-ups and spam', 'Scripted account creation and comment spam.'],
+];
+
+const SITES = [
+  ['northbolt', 'NorthBolt Bank', 'Retail bank'],
+  ['tinyshop', 'TinyShop', 'Online store'],
+  ['bloglite', 'BlogLite', 'News magazine'],
+  ['bookingmini', 'BookingMini', 'Hotel booking'],
 ];
 
 export default function LandingPage() {
   return (
-    <main className="grid-bg relative min-h-screen overflow-hidden">
-      <div className="pointer-events-none absolute -top-40 left-1/2 h-[520px] w-[900px] -translate-x-1/2 rounded-full bg-primary/10 blur-3xl" />
-
-      <header className="container flex items-center justify-between py-5">
-        <Link href="/" className="flex items-center gap-2 font-bold">
-          <span className="grid h-9 w-9 place-items-center rounded-xl bg-gradient-to-br from-cyber-teal to-cyber-lime text-background"><ShieldCheck className="h-5 w-5" /></span>
-          SmartShield <span className="text-gradient">AI</span>
-        </Link>
-        <nav className="hidden items-center gap-6 text-sm text-muted-foreground md:flex">
-          <a href="#how" className="hover:text-foreground">How it works</a>
-          <a href="#models" className="hover:text-foreground">Models</a>
-          <a href="#threats" className="hover:text-foreground">Threats</a>
-          <Link href="/sites/northbolt" className="hover:text-foreground">Demo sites</Link>
-        </nav>
-        <Link href="/dashboard"><Button size="sm">Open dashboard <ArrowRight className="h-4 w-4" /></Button></Link>
+    <main className="min-h-screen">
+      <header className="border-b border-border">
+        <div className="container flex h-14 items-center justify-between">
+          <Link href="/" className="text-[15px]"><Wordmark /></Link>
+          <nav className="hidden items-center gap-7 text-[13px] text-muted-foreground md:flex">
+            <a href="#how" className="hover:text-foreground">How it works</a>
+            <a href="#models" className="hover:text-foreground">Models</a>
+            <a href="#threats" className="hover:text-foreground">Threats</a>
+            <a href="#sites" className="hover:text-foreground">Demo sites</a>
+          </nav>
+          <Link href="/dashboard" className="inline-flex h-8 items-center gap-1.5 rounded-md bg-primary px-3 text-[13px] font-medium text-primary-foreground hover:bg-primary/90">Open console <ArrowRight className="h-3.5 w-3.5" /></Link>
+        </div>
       </header>
 
-      <section className="container pb-16 pt-14 text-center md:pt-24">
-        <Badge variant="default" className="mb-5 normal-case tracking-normal"><Zap className="h-3 w-3" /> Adaptive bot mitigation · four-model ensemble · real-time</Badge>
-        <h1 className="mx-auto max-w-4xl text-4xl font-extrabold leading-tight tracking-tight md:text-6xl">
-          Stop bots before they reach your site — <span className="text-gradient">and explain every decision.</span>
-        </h1>
-        <p className="mx-auto mt-6 max-w-2xl text-base text-muted-foreground md:text-lg">
-          SmartShield AI sits in front of your web applications as an intelligent reverse proxy. Every request is scored by Random Forest, Isolation Forest, Autoencoder and LSTM models and is allowed, challenged or blocked in milliseconds — on commodity hardware.
-        </p>
-        <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
-          <Link href="/dashboard"><Button size="lg">Launch live dashboard <ArrowRight className="h-4 w-4" /></Button></Link>
-          <Link href="/dashboard/simulator"><Button size="lg" variant="outline">Run an attack drill</Button></Link>
-        </div>
-
-        <div className="mx-auto mt-14 grid max-w-5xl grid-cols-2 gap-3 md:grid-cols-5">
-          {STATS.map((s) => (
-            <div key={s.l} className="glass rounded-xl p-4">
-              <div className="text-2xl font-extrabold text-gradient md:text-3xl">{s.v}</div>
-              <div className="mt-1 text-xs text-muted-foreground">{s.l}</div>
-            </div>
-          ))}
-        </div>
-      </section>
-
-      <section id="how" className="container py-14">
-        <div className="mb-8 text-center">
-          <h2 className="text-2xl font-bold md:text-3xl">Five stages, every request</h2>
-          <p className="mt-2 text-sm text-muted-foreground">The in-line pipeline runs in the gateway before a request ever touches the origin.</p>
-        </div>
-        <ol className="grid gap-3 md:grid-cols-5">
-          {PIPELINE.map((p, i) => (
-            <li key={p} className="glass relative rounded-xl p-4">
-              <div className="mb-2 text-[11px] font-bold uppercase tracking-widest text-primary">Stage {i + 1}</div>
-              <div className="font-semibold">{p}</div>
-              <p className="mt-1 text-xs text-muted-foreground">
-                {[
-                  'A per-IP token bucket (120 req/min) absorbs the crudest floods first.',
-                  'Ten behavioural features: rate, session age, header anomalies, UA class, cookies, language, referrer, method, challenge, payload.',
-                  'Four models score the vector; a weighted ensemble fuses them into one risk score with per-feature contributions.',
-                  'Allow below 0.55, challenge with a JS proof-of-work up to 0.85, block above it.',
-                  'Every decision is logged and streamed to the dashboard over WebSocket.',
-                ][i]}
-              </p>
-              {i < PIPELINE.length - 1 && <ArrowRight className="absolute -right-3 top-1/2 hidden h-4 w-4 -translate-y-1/2 text-muted-foreground md:block" />}
-            </li>
-          ))}
-        </ol>
-      </section>
-
-      <section id="models" className="container py-14">
-        <div className="mb-8 text-center">
-          <h2 className="text-2xl font-bold md:text-3xl">Four models, one verdict</h2>
-          <p className="mt-2 text-sm text-muted-foreground">Complementary views of the same request — a bot flagged by any one of them is caught, while isolated false alarms are damped.</p>
-        </div>
-        <div className="grid gap-4 md:grid-cols-4">
-          {MODELS.map(({ icon: Icon, name, w, d }) => (
-            <div key={name} className="glass rounded-2xl p-5">
-              <div className="mb-3 flex items-center justify-between">
-                <span className="grid h-10 w-10 place-items-center rounded-xl bg-primary/15 text-primary"><Icon className="h-5 w-5" /></span>
-                <Badge variant="secondary">weight {w}</Badge>
-              </div>
-              <div className="font-semibold">{name}</div>
-              <p className="mt-1 text-xs text-muted-foreground">{d}</p>
-            </div>
-          ))}
-        </div>
-      </section>
-
-      <section id="threats" className="container py-14">
-        <div className="mb-8 text-center">
-          <h2 className="text-2xl font-bold md:text-3xl">What it stops</h2>
-        </div>
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {THREATS.map(([t, d]) => (
-            <div key={t} className="glass flex gap-3 rounded-xl p-4">
-              <Lock className="mt-0.5 h-4 w-4 shrink-0 text-cyber-red" />
-              <div><div className="font-semibold">{t}</div><p className="text-xs text-muted-foreground">{d}</p></div>
-            </div>
-          ))}
-        </div>
-      </section>
-
-      <section className="container py-14">
-        <div className="glass grid items-center gap-6 rounded-2xl p-8 md:grid-cols-[1fr_auto]">
-          <div>
-            <h2 className="text-xl font-bold md:text-2xl">See it protect real-looking sites</h2>
-            <p className="mt-2 text-sm text-muted-foreground">A bank, an online store, a news magazine and a hotel-booking site run behind the shield. Launch an attack directly at a site and watch it fall over; launch the same attack through SmartShield and watch it stay up.</p>
-            <div className="mt-4 flex flex-wrap gap-2 text-xs">
-              {[['northbolt', 'NorthBolt Bank'], ['tinyshop', 'TinyShop'], ['bloglite', 'BlogLite News'], ['bookingmini', 'BookingMini Hotels']].map(([id, n]) => (
-                <Link key={id} href={`/sites/${id}`} className="rounded-md border border-border px-3 py-1.5 hover:bg-muted/50"><Globe2 className="mr-1 inline h-3 w-3" />{n}</Link>
-              ))}
-            </div>
+      <section className="container grid gap-12 pb-16 pt-16 md:pt-24 lg:grid-cols-[1.15fr_1fr] lg:items-end">
+        <div>
+          <h1 className="text-balance max-w-2xl text-4xl font-semibold leading-[1.08] tracking-tight md:text-[56px]">Bot mitigation for small websites, with a reason for every decision.</h1>
+          <p className="mt-6 max-w-xl text-base leading-relaxed text-muted-foreground md:text-lg">
+            SmartShield is a reverse proxy that sits in front of your site. It scores each request with four machine-learning models, then allows, challenges or blocks it before it reaches your server. It runs on ordinary hardware.
+          </p>
+          <div className="mt-8 flex flex-wrap gap-3">
+            <Link href="/dashboard" className="inline-flex h-11 items-center gap-2 rounded-md bg-primary px-5 text-sm font-medium text-primary-foreground hover:bg-primary/90">Open the live console <ArrowRight className="h-4 w-4" /></Link>
+            <Link href="/dashboard/simulator" className="inline-flex h-11 items-center rounded-md border border-border px-5 text-sm font-medium hover:bg-muted">Run an attack drill</Link>
           </div>
-          <Link href="/dashboard/sites"><Button size="lg" variant="neon"><Eye className="h-4 w-4" /> Watch the demo</Button></Link>
+        </div>
+        <div className="rounded-xl border border-border bg-card">
+          <div className="border-b border-border px-5 py-3 text-xs text-muted-foreground">Evaluation results</div>
+          <dl className="divide-y divide-border">
+            {RESULTS.map((r) => (
+              <div key={r.l} className="grid grid-cols-[110px_1fr] items-baseline gap-4 px-5 py-3.5">
+                <dd className="font-mono text-2xl font-medium tabular-nums">{r.v}</dd>
+                <dt><div className="text-sm font-medium">{r.l}</div><div className="text-xs text-muted-foreground">{r.d}</div></dt>
+              </div>
+            ))}
+            <div className="grid grid-cols-[110px_1fr] items-baseline gap-4 px-5 py-3.5">
+              <dd className="text-2xl font-medium">None</dd>
+              <dt><div className="text-sm font-medium">Flood traffic at the origin</div><div className="text-xs text-muted-foreground">A sustained 60-second request flood was kept from reaching the site</div></dt>
+            </div>
+          </dl>
         </div>
       </section>
 
-      <footer className="container flex flex-wrap items-center justify-between gap-3 border-t border-border/60 py-8 text-xs text-muted-foreground">
-        <span>© {new Date().getFullYear()} SmartShield AI · Adaptive Bot Mitigation &amp; Traffic Intelligence System Using Deep Learning</span>
-        {process.env.NEXT_PUBLIC_SHOWCASE_NOTE !== 'false' && <span>Interactive showcase build · traffic is simulated</span>}
+      <section id="how" className="border-t border-border">
+        <div className="container grid gap-10 py-16 lg:grid-cols-[320px_1fr]">
+          <div>
+            <h2 className="text-2xl font-semibold tracking-tight">Five steps on every request</h2>
+            <p className="mt-3 text-sm leading-relaxed text-muted-foreground">The pipeline runs inside the gateway, so a request is judged before it touches your origin server.</p>
+          </div>
+          <ol className="divide-y divide-border border-y border-border">
+            {PIPELINE.map(([t, d], i) => (
+              <li key={t} className="grid grid-cols-[32px_160px_1fr] gap-4 py-4 text-sm max-sm:grid-cols-[32px_1fr]">
+                <span className="font-mono text-muted-foreground">{i + 1}</span>
+                <span className="font-medium">{t}</span>
+                <span className="text-muted-foreground max-sm:col-start-2">{d}</span>
+              </li>
+            ))}
+          </ol>
+        </div>
+      </section>
+
+      <section id="models" className="border-t border-border">
+        <div className="container grid gap-10 py-16 lg:grid-cols-[320px_1fr]">
+          <div>
+            <h2 className="text-2xl font-semibold tracking-tight">Four models, one verdict</h2>
+            <p className="mt-3 text-sm leading-relaxed text-muted-foreground">Each model looks at the same request differently. Their scores are fused with tunable weights, so a bot caught by one model is still caught, while one model’s false alarm is damped.</p>
+          </div>
+          <div className="grid gap-px overflow-hidden rounded-xl border border-border bg-border sm:grid-cols-2">
+            {MODELS.map((m) => (
+              <div key={m.name} className="bg-card p-5">
+                <div className="flex items-baseline justify-between gap-2"><span className="font-medium">{m.name}</span><span className="text-xs text-muted-foreground">{m.kind}</span></div>
+                <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{m.d}</p>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      <section id="threats" className="border-t border-border">
+        <div className="container grid gap-10 py-16 lg:grid-cols-[320px_1fr]">
+          <h2 className="text-2xl font-semibold tracking-tight">What it stops</h2>
+          <dl className="grid gap-x-10 gap-y-6 sm:grid-cols-2">
+            {THREATS.map(([t, d]) => (
+              <div key={t}><dt className="text-sm font-medium">{t}</dt><dd className="mt-1 text-sm text-muted-foreground">{d}</dd></div>
+            ))}
+          </dl>
+        </div>
+      </section>
+
+      <section id="sites" className="border-t border-border">
+        <div className="container py-16">
+          <div className="flex flex-col justify-between gap-4 md:flex-row md:items-end">
+            <div>
+              <h2 className="text-2xl font-semibold tracking-tight">Four demo sites behind the shield</h2>
+              <p className="mt-3 max-w-2xl text-sm leading-relaxed text-muted-foreground">Attack a site directly and watch it go down. Send the same attack through SmartShield and the site stays up. The brands are fictional.</p>
+            </div>
+            <Link href="/dashboard/sites" className="inline-flex h-10 shrink-0 items-center gap-2 rounded-md border border-border px-4 text-sm font-medium hover:bg-muted">Open attack drills <ArrowRight className="h-4 w-4" /></Link>
+          </div>
+          <div className="mt-8 grid gap-px overflow-hidden rounded-xl border border-border bg-border sm:grid-cols-2 lg:grid-cols-4">
+            {SITES.map(([id, n, k]) => (
+              <Link key={id} href={`/sites/${id}`} className="group flex items-center justify-between bg-card px-5 py-4 hover:bg-muted/50">
+                <span><span className="block font-medium">{n}</span><span className="text-xs text-muted-foreground">{k}</span></span>
+                <ArrowUpRight className="h-4 w-4 text-muted-foreground group-hover:text-foreground" />
+              </Link>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      <footer className="border-t border-border">
+        <div className="container flex flex-wrap items-center justify-between gap-3 py-8 text-xs text-muted-foreground">
+          <span>SmartShield AI · Adaptive bot mitigation and traffic intelligence using deep learning</span>
+          {process.env.NEXT_PUBLIC_SHOWCASE_NOTE !== 'false' && <span>Interactive showcase. All traffic on this site is simulated in your browser.</span>}
+        </div>
       </footer>
     </main>
   );

@@ -9,7 +9,7 @@ export function Table({ className, ...props }: React.TableHTMLAttributes<HTMLTab
   );
 }
 export function THead({ className, ...props }: React.HTMLAttributes<HTMLTableSectionElement>) {
-  return <thead className={cn('bg-muted/50 text-[11px] uppercase tracking-wider text-muted-foreground', className)} {...props} />;
+  return <thead className={cn('bg-muted/40 text-xs font-medium text-muted-foreground', className)} {...props} />;
 }
 export function TBody(props: React.HTMLAttributes<HTMLTableSectionElement>) {
   return <tbody {...props} />;

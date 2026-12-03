@@ -1,5 +1,6 @@
 'use client';
 
+import { CountryTag } from '@/components/dashboard/country-tag';
 import { useEffect, useState } from 'react';
 import { Activity, ArrowRight, Bot, Brain, Cpu, Fingerprint, Gauge, Layers, Radar, Server, ShieldBan, ShieldCheck, ShieldQuestion, UserCheck } from 'lucide-react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -135,7 +136,7 @@ export default function HowItWorksPage() {
               <p className="text-xs text-muted-foreground">Scoring the example requests…</p>
             ) : (
               <>
-                <div className="mb-3 grid grid-cols-[1.1fr_1fr_1fr] gap-2 text-xs">
+                <div className="mb-3 grid grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)_minmax(0,1fr)] gap-2 text-xs">
                   <div />
                   <div className="rounded-lg border border-cyber-lime/30 bg-cyber-lime/5 p-2">
                     <div className="flex items-center gap-1.5 font-semibold text-cyber-lime"><UserCheck className="h-3.5 w-3.5" />Genuine visitor</div>
@@ -152,7 +153,7 @@ export default function HowItWorksPage() {
                     const b = val(k, ex.bot.features[k]);
                     const diff = a !== b;
                     return (
-                      <div key={k} className={cn('grid grid-cols-[1.1fr_1fr_1fr] gap-2 border-b border-border/40 px-2 py-1.5 last:border-0', diff && 'bg-muted/30')}>
+                      <div key={k} className={cn('grid grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)_minmax(0,1fr)] gap-2 border-b border-border/40 px-2 py-1.5 last:border-0', diff && 'bg-muted/30')}>
                         <span className="text-muted-foreground">{FEATURE_LABELS[k]}</span>
                         <span className="font-mono">{a}</span>
                         <span className={cn('font-mono', diff && 'text-cyber-red')}>{b}</span>
@@ -164,14 +165,14 @@ export default function HowItWorksPage() {
                   {ex.human.decision.models.map((hm, i) => {
                     const bm = ex.bot.decision.models[i];
                     return (
-                      <div key={hm.model} className="grid grid-cols-[1.1fr_1fr_1fr] items-center gap-2 border-b border-border/40 px-2 py-1.5 last:border-0">
+                      <div key={hm.model} className="grid grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)_minmax(0,1fr)] items-center gap-2 border-b border-border/40 px-2 py-1.5 last:border-0">
                         <span className="text-muted-foreground">{hm.label} <span className="font-mono">w {hm.weight.toFixed(2)}</span></span>
                         <span className="flex items-center gap-2"><Progress value={hm.score * 100} barClassName="bg-cyber-lime" /><span className="w-10 font-mono">{hm.score.toFixed(2)}</span></span>
                         <span className="flex items-center gap-2"><Progress value={bm.score * 100} barClassName="bg-cyber-red" /><span className="w-10 font-mono">{bm.score.toFixed(2)}</span></span>
                       </div>
                     );
                   })}
-                  <div className="grid grid-cols-[1.1fr_1fr_1fr] items-center gap-2 bg-muted/30 px-2 py-2 font-semibold">
+                  <div className="grid grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)_minmax(0,1fr)] items-center gap-2 bg-muted/30 px-2 py-2 font-semibold">
                     <span>Fused risk and verdict</span>
                     <span className="flex items-center gap-2"><span className="font-mono text-cyber-lime">{ex.human.decision.score.toFixed(3)}</span><ActionBadge e={ex.human} /></span>
                     <span className="flex items-center gap-2"><span className="font-mono text-cyber-red">{ex.bot.decision.score.toFixed(3)}</span><ActionBadge e={ex.bot} /></span>
@@ -205,7 +206,7 @@ export default function HowItWorksPage() {
             ))}
             <div className="rounded-lg border border-border/60 bg-muted/20 p-3 text-center">
               <div className="font-mono text-3xl font-bold text-cyber-lime">{pct(stopped)}%</div>
-              <div className="text-[10px] uppercase tracking-wider text-muted-foreground">of traffic stopped before the origin</div>
+              <div className="text-[11px] text-muted-foreground">of traffic stopped before the origin</div>
             </div>
             <p className="text-[11px] text-muted-foreground">Genuine visitors score low and are allowed. Borderline cases get a JavaScript challenge that a real browser solves automatically. Clear bots are blocked. Measured false-positive rate: 2.06%.</p>
           </CardContent>
@@ -223,7 +224,7 @@ export default function HowItWorksPage() {
               {[{ label: 'clean', n: rep.clean, tone: 'text-cyber-lime' }, { label: 'watch', n: rep.watch, tone: 'text-cyber-amber' }, { label: 'malicious', n: rep.malicious, tone: 'text-cyber-red' }].map((r) => (
                 <div key={r.label} className="rounded-lg border border-border/60 bg-muted/20 p-2">
                   <div className={cn('font-mono text-2xl font-bold', r.tone)}>{r.n}</div>
-                  <div className="text-[10px] uppercase tracking-wider text-muted-foreground">{r.label} IPs</div>
+                  <div className="text-[11px] text-muted-foreground">{r.label} IPs</div>
                 </div>
               ))}
             </div>
@@ -238,7 +239,7 @@ export default function HowItWorksPage() {
                 <div className="overflow-hidden rounded-lg border border-border/60">
                   {recentBlocks.map((e) => (
                     <div key={e.id} className="flex items-center justify-between gap-2 border-b border-border/40 px-2 py-1.5 last:border-0">
-                      <span className="min-w-0 truncate font-mono">{e.country.flag} {e.ip} <span className="text-muted-foreground">· {e.ua.split(' ')[0]} · {e.decision.explanations[0] || e.path}</span></span>
+                      <span className="min-w-0 truncate font-mono"><CountryTag code={e.country.code} />{e.ip} <span className="text-muted-foreground">· {e.ua.split(' ')[0]} · {e.decision.explanations[0] || e.path}</span></span>
                       <span className="flex shrink-0 items-center gap-2"><span className="font-mono text-cyber-red">{e.decision.score.toFixed(2)}</span><ActionBadge e={e} /></span>
                     </div>
                   ))}
@@ -251,7 +252,7 @@ export default function HowItWorksPage() {
                 <div className="overflow-hidden rounded-lg border border-border/60">
                   {worst.map((p) => (
                     <div key={p.ip} className="flex items-center justify-between gap-2 border-b border-border/40 px-2 py-1.5 last:border-0">
-                      <span className="min-w-0 truncate font-mono">{p.country.flag} {p.ip} <span className="text-muted-foreground">· {p.uaClass} · {p.requests} req</span></span>
+                      <span className="min-w-0 truncate font-mono"><CountryTag code={p.country.code} />{p.ip} <span className="text-muted-foreground">· {p.uaClass} · {p.requests} req</span></span>
                       <span className="flex shrink-0 items-center gap-2"><span className="font-mono text-cyber-red">{p.blocked + p.rateLimited} stopped</span>{reputationBadge(p.reputation)}</span>
                     </div>
                   ))}

@@ -1,11 +1,12 @@
 'use client';
 
+import { CountryTag } from '@/components/dashboard/country-tag';
 import { useMemo, useState } from 'react';
 import { Globe2, Search, ShieldAlert, ShieldCheck, Users } from 'lucide-react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Table, TBody, TD, TH, THead, TR } from '@/components/ui/table';
-import { StatCard } from '@/components/dashboard/stat-card';
+import { StatCard, StatGrid } from '@/components/dashboard/stat-card';
 import { IpDrawer, reputationBadge } from '@/components/dashboard/ip-drawer';
 import { CountryList } from '@/components/dashboard/country-list';
 import { useSim } from '@/lib/store';
@@ -36,12 +37,12 @@ export default function TrafficPage() {
 
   return (
     <>
-      <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
+      <StatGrid className="grid-cols-2 md:grid-cols-4">
         <StatCard icon={Users} label="Unique IPs" value={fmt.int(ips.length)} sub="seen by the gateway" />
         <StatCard icon={ShieldAlert} label="Malicious" value={fmt.int(malicious)} sub="blocked ≥3× or risk ≥ 0.85" tone="text-cyber-red" />
         <StatCard icon={ShieldCheck} label="Watch-listed" value={fmt.int(watch)} sub="challenged or elevated risk" tone="text-cyber-amber" />
         <StatCard icon={Globe2} label="Countries" value={fmt.int(countries)} sub="GeoIP resolution" />
-      </div>
+      </StatGrid>
 
       <div className="grid gap-4 lg:grid-cols-4">
         <Card className="lg:col-span-3">
@@ -62,7 +63,7 @@ export default function TrafficPage() {
                   return (
                     <TR key={p.ip} onClick={() => setSelected(p)} className="cursor-pointer">
                       <TD className="font-mono text-xs">{p.ip}</TD>
-                      <TD className="text-xs"><span className="mr-1">{p.country.flag}</span>{p.country.name}</TD>
+                      <TD className="text-xs"><CountryTag code={p.country.code} />{p.country.name}</TD>
                       <TD><Badge variant={p.uaClass === 'human' ? 'success' : p.uaClass === 'unknown' ? 'secondary' : 'destructive'}>{p.uaClass}</Badge></TD>
                       <TD className="text-right font-mono text-xs">{fmt.int(p.requests)}</TD>
                       <TD>

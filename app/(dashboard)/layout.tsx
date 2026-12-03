@@ -11,13 +11,13 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
   }, []);
 
   return (
-    <div className="grid-bg min-h-screen md:grid md:grid-cols-[236px_minmax(0,1fr)]">
+    <div className="min-h-screen md:grid md:grid-cols-[232px_minmax(0,1fr)]">
       <Sidebar />
-      <div className="flex min-h-screen flex-col">
+      <div className="flex min-h-screen min-w-0 flex-col">
         <Topbar />
-        <main className="mx-auto w-full max-w-[1500px] flex-1 space-y-6 p-4 pb-24 md:p-6 md:pb-8">{children}</main>
+        <MobileNav />
+        <main className="mx-auto w-full max-w-[1440px] flex-1 space-y-5 px-4 py-5 md:px-6 md:py-6">{children}</main>
       </div>
-      <MobileNav />
     </div>
   );
 }

@@ -2,38 +2,45 @@
 @tailwind components;
 @tailwind utilities;
 
+/* SmartShield console palette: graphite neutrals, one blue accent, and semantic
+   colours reserved for verdicts (allow / challenge / block / rate-limit). */
 :root {
-  --background: 222 47% 5%;
-  --foreground: 210 40% 96%;
-  --card: 222 41% 8%;
-  --card-foreground: 210 40% 96%;
-  --muted: 218 33% 12%;
-  --muted-foreground: 215 18% 64%;
-  --border: 217 30% 16%;
-  --primary: 187 92% 56%;
-  --primary-foreground: 222 47% 5%;
-  --font-sans: 'Inter', system-ui, sans-serif;
-  --font-mono: 'JetBrains Mono', ui-monospace, monospace;
+  --background: 216 22% 7%;
+  --foreground: 214 25% 92%;
+  --card: 216 20% 10%;
+  --card-foreground: 214 25% 92%;
+  --muted: 216 17% 14%;
+  --muted-foreground: 215 12% 62%;
+  --border: 216 15% 19%;
+  --primary: 217 88% 66%;
+  --primary-foreground: 216 40% 8%;
+  --font-sans: 'IBM Plex Sans', system-ui, sans-serif;
+  --font-mono: 'IBM Plex Mono', ui-monospace, monospace;
 }
 
 * { border-color: hsl(var(--border)); }
 html { scroll-behavior: smooth; }
-body { background: hsl(var(--background)); color: hsl(var(--foreground)); -webkit-font-smoothing: antialiased; }
+body { background: hsl(var(--background)); color: hsl(var(--foreground)); -webkit-font-smoothing: antialiased; font-feature-settings: 'tnum' 0; }
+::selection { background: hsl(var(--primary) / 0.35); color: hsl(var(--foreground)); }
+:focus-visible { outline: 2px solid hsl(var(--primary) / 0.8); outline-offset: 2px; }
+.font-mono, .tabular-nums, td { font-variant-numeric: tabular-nums; }
 
-.grid-bg {
-  background-image:
-    linear-gradient(rgba(34, 211, 238, 0.05) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(34, 211, 238, 0.05) 1px, transparent 1px);
-  background-size: 42px 42px;
-}
-.glass { background: hsl(var(--card) / 0.72); backdrop-filter: blur(10px); border: 1px solid hsl(var(--border) / 0.8); }
-.glow-primary { box-shadow: 0 0 34px -10px hsl(var(--primary) / 0.65); }
-.text-gradient { background: linear-gradient(90deg, #22d3ee, #a3e635); -webkit-background-clip: text; background-clip: text; color: transparent; }
+/* Legacy utility names kept so older markup still renders: they are now plain. */
+.grid-bg { background-image: none; }
+.glass { background: hsl(var(--card)); border: 1px solid hsl(var(--border)); }
+.glow-primary { box-shadow: none; }
+.text-gradient { color: inherit; }
 
 ::-webkit-scrollbar { width: 10px; height: 10px; }
 ::-webkit-scrollbar-track { background: transparent; }
 ::-webkit-scrollbar-thumb { background: hsl(var(--border)); border-radius: 999px; border: 2px solid hsl(var(--background)); }
 
 input[type='range'] { accent-color: hsl(var(--primary)); }
+select, input, textarea { color-scheme: dark; }
 
+/* Demo websites are light pages with their own fonts. */
 .site-light { color-scheme: light; }
+.site-light select, .site-light input, .site-light textarea { color-scheme: light; }
+.site-light ::selection { background: rgb(15 23 42 / 0.15); color: inherit; }
+.site-light :focus-visible { outline-color: rgb(15 23 42 / 0.6); }
+.text-balance { text-wrap: balance; }

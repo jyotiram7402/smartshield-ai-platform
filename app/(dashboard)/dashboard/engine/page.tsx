@@ -5,7 +5,7 @@ import { ArrowRight, Brain, Cpu, Gauge, Layers, Play, Radar, Server, Activity, S
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { StatCard } from '@/components/dashboard/stat-card';
+import { StatCard, StatGrid } from '@/components/dashboard/stat-card';
 import { ModelBreakdown } from '@/components/dashboard/model-breakdown';
 import { classifyUa, FEATURE_LABELS } from '@/lib/engine/features';
 import type { RawRequest, SiteId, TrafficEvent } from '@/lib/engine/types';
@@ -73,12 +73,12 @@ export default function EnginePage() {
 
   return (
     <>
-      <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
-        <StatCard icon={Server} label="Engine" value="ONLINE" sub={`${engine.framework} · ${engine.runtime}`} tone="text-cyber-lime" />
+      <StatGrid className="grid-cols-2 md:grid-cols-4">
+        <StatCard icon={Server} label="Engine" value="Online" sub={`${engine.framework} · ${engine.runtime}`} tone="text-cyber-lime" />
         <StatCard icon={Cpu} label="Models loaded" value={`${engine.models.filter((m) => m.loaded).length} / 4`} sub={engine.tensorflow} />
         <StatCard icon={Activity} label="Inferences" value={fmt.int(engine.inferences)} sub={`avg ${engine.avgInferenceMs} ms per request`} />
         <StatCard icon={SlidersHorizontal} label="Features" value={String(engine.featureCount)} sub="behavioural vector per request" />
-      </div>
+      </StatGrid>
 
       <Card>
         <CardHeader><CardTitle>Request pipeline</CardTitle><CardDescription>What happens to every request that enters the gateway at <span className="font-mono">/proxy/&lt;site&gt;/</span></CardDescription></CardHeader>
@@ -165,7 +165,7 @@ export default function EnginePage() {
               <div key={p} className="flex items-center gap-3 rounded-lg border border-border/60 bg-muted/20 px-3 py-2"><Badge variant={m === 'GET' ? 'success' : 'default'}>{m}</Badge><span className="font-mono">{p}</span><span className="ml-auto text-right text-muted-foreground">{d}</span></div>
             ))}
           </div>
-          <pre className="overflow-x-auto rounded-lg border border-border/60 bg-[#060a12] p-3 font-mono text-[11px] leading-relaxed text-cyber-lime"><span className="text-muted-foreground">$ curl http://localhost:8000/health</span>{'\n'}{JSON.stringify(health, null, 2)}</pre>
+          <pre className="overflow-x-auto rounded-lg border border-border/60 bg-background p-3 font-mono text-[11px] leading-relaxed text-cyber-lime"><span className="text-muted-foreground">$ curl http://localhost:8000/health</span>{'\n'}{JSON.stringify(health, null, 2)}</pre>
         </CardContent>
       </Card>
     </>

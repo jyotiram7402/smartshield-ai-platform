@@ -3,31 +3,38 @@
 import { Area, AreaChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { useSim } from '@/lib/store';
 import { fmt } from '@/lib/utils';
+import { C, axisTick, tooltipLabel, tooltipStyle } from '@/lib/chart-theme';
 
-const TOOLTIP = { background: '#0b1220', border: '1px solid #1e293b', borderRadius: 8, fontSize: 12 };
+const SERIES = [
+  ['Allowed', C.allow],
+  ['Challenged', C.challenge],
+  ['Blocked', C.block],
+  ['Rate-limited', C.limit],
+] as const;
 
 export function TrafficChart({ height = 240 }: { height?: number }) {
   const series = useSim((s) => s.timeseries);
   const data = series.map((p) => ({ t: fmt.time(p.ts), Allowed: p.allow, Challenged: p.challenge, Blocked: p.block, 'Rate-limited': p.rateLimited }));
   return (
-    <div style={{ height }}>
-      <ResponsiveContainer width="100%" height="100%">
-        <AreaChart data={data} margin={{ top: 8, right: 8, left: -18, bottom: 0 }}>
-          <defs>
-            {[['a', '#a3e635'], ['c', '#f59e0b'], ['b', '#ef4444'], ['r', '#8b5cf6']].map(([id, col]) => (
-              <linearGradient key={id} id={`g-${id}`} x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor={col} stopOpacity={0.5} /><stop offset="100%" stopColor={col} stopOpacity={0.05} /></linearGradient>
-            ))}
-          </defs>
-          <CartesianGrid stroke="#1e293b" strokeDasharray="3 3" vertical={false} />
-          <XAxis dataKey="t" tick={{ fill: '#64748b', fontSize: 10 }} interval={Math.max(0, Math.floor(data.length / 6) - 1)} axisLine={false} tickLine={false} />
-          <YAxis tick={{ fill: '#64748b', fontSize: 10 }} axisLine={false} tickLine={false} allowDecimals={false} />
-          <Tooltip contentStyle={TOOLTIP} labelStyle={{ color: '#94a3b8' }} />
-          <Area type="monotone" dataKey="Allowed" stackId="1" stroke="#a3e635" fill="url(#g-a)" isAnimationActive={false} />
-          <Area type="monotone" dataKey="Challenged" stackId="1" stroke="#f59e0b" fill="url(#g-c)" isAnimationActive={false} />
-          <Area type="monotone" dataKey="Blocked" stackId="1" stroke="#ef4444" fill="url(#g-b)" isAnimationActive={false} />
-          <Area type="monotone" dataKey="Rate-limited" stackId="1" stroke="#8b5cf6" fill="url(#g-r)" isAnimationActive={false} />
-        </AreaChart>
-      </ResponsiveContainer>
+    <div>
+      <div className="mb-3 flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground">
+        {SERIES.map(([n, c]) => <span key={n} className="inline-flex items-center gap-1.5"><span className="h-2 w-2 rounded-sm" style={{ background: c }} />{n}</span>)}
+      </div>
+      <div style={{ height }}>
+        {data.length < 2 ? (
+          <div className="grid h-full place-items-center rounded-md border border-dashed border-border text-xs text-muted-foreground">Collecting the first seconds of traffic…</div>
+        ) : (
+          <ResponsiveContainer width="100%" height="100%">
+            <AreaChart data={data} margin={{ top: 4, right: 4, left: -20, bottom: 0 }}>
+              <CartesianGrid stroke={C.grid} vertical={false} />
+              <XAxis dataKey="t" tick={axisTick} interval={Math.max(0, Math.floor(data.length / 6) - 1)} axisLine={false} tickLine={false} />
+              <YAxis tick={axisTick} axisLine={false} tickLine={false} allowDecimals={false} width={44} />
+              <Tooltip contentStyle={tooltipStyle} labelStyle={tooltipLabel} cursor={{ stroke: C.axis, strokeDasharray: '2 4' }} />
+              {SERIES.map(([n, c]) => <Area key={n} type="monotone" dataKey={n} stackId="1" stroke={c} strokeWidth={1.5} fill={c} fillOpacity={0.14} isAnimationActive={false} />)}
+            </AreaChart>
+          </ResponsiveContainer>
+        )}
+      </div>
     </div>
   );
 }
