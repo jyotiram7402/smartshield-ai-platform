@@ -1,11 +1,18 @@
+import { randomBytes } from 'crypto';
 import { getSupabase } from '@/lib/supabase';
 
 /**
- * Server-side storage for device-link rooms. A room holds the attacks that are
- * running and the shield settings, so a phone and a laptop that join the same
- * code run the same drill. Uses the Supabase `rooms` table when it is set up,
- * and an in-process map otherwise (fine for `npm run dev`, but not shared
- * between Vercel's serverless instances).
+ * Server-side storage for live-demo rooms. A room holds the attacks that are
+ * running and the shield settings, so the presenter's laptop and every phone
+ * that scanned a QR code run the same drill.
+ *
+ * Only the presenter writes the room (commands carry its host key), so there is
+ * one writer and no lost updates. Phones only read it, and they report that they
+ * are watching through a separate presence table.
+ *
+ * Uses the Supabase `rooms` and `room_viewers` tables when Supabase is set up,
+ * and in-process maps otherwise (fine for `npm run dev`, but not shared between
+ * Vercel's serverless instances).
  */
 export interface RoomAttack {
   siteId: string;
@@ -18,17 +25,20 @@ export interface RoomAttack {
 
 export interface RoomState {
   v: number;
+  hostKey: string;
   attacks: RoomAttack[];
   config: Record<string, unknown> | null;
-  clients: Record<string, number>;
   updatedAt: number;
 }
 
 export type StoreKind = 'supabase' | 'memory';
 
 const ROOM_TTL_MS = 12 * 60 * 60 * 1000;
-const g = globalThis as unknown as { __smartshieldRooms?: Map<string, RoomState> };
-const memory = g.__smartshieldRooms ?? (g.__smartshieldRooms = new Map<string, RoomState>());
+export const VIEWER_WINDOW_MS = 25000;
+
+const g = globalThis as unknown as { __ssRooms?: Map<string, RoomState>; __ssViewers?: Map<string, Map<string, number>> };
+const memory = g.__ssRooms ?? (g.__ssRooms = new Map<string, RoomState>());
+const viewers = g.__ssViewers ?? (g.__ssViewers = new Map<string, Map<string, number>>());
 
 export function storeKind(): StoreKind {
   return getSupabase() ? 'supabase' : 'memory';
@@ -62,16 +72,46 @@ export async function saveRoom(code: string, state: RoomState): Promise<void> {
   }
 }
 
-/** Drops finished attacks and devices not seen for 15 s. */
+/** Marks one device as watching. Never throws: presence is optional. */
+export async function touchViewer(code: string, clientId: string): Promise<void> {
+  const sb = getSupabase();
+  if (sb) {
+    try { await sb.from('room_viewers').upsert({ code, client_id: clientId, seen_at: new Date().toISOString() }); } catch { /* optional */ }
+    return;
+  }
+  const m = viewers.get(code) ?? new Map<string, number>();
+  m.set(clientId, Date.now());
+  viewers.set(code, m);
+}
+
+/** Devices seen in the last 25 s, or null when the presence table is missing. */
+export async function countViewers(code: string): Promise<number | null> {
+  const sb = getSupabase();
+  const since = Date.now() - VIEWER_WINDOW_MS;
+  if (sb) {
+    try {
+      const { count, error } = await sb.from('room_viewers').select('client_id', { count: 'exact', head: true }).eq('code', code).gt('seen_at', new Date(since).toISOString());
+      return error ? null : count ?? 0;
+    } catch { return null; }
+  }
+  const m = viewers.get(code);
+  if (!m) return 0;
+  let n = 0;
+  for (const [id, t] of m) { if (t > since) n++; else m.delete(id); }
+  return n;
+}
+
+/** Drops finished attacks. */
 export function prune(state: RoomState, now = Date.now()) {
   state.attacks = state.attacks.filter((a) => a.endsAt > now);
-  for (const [id, seen] of Object.entries(state.clients)) if (now - seen > 15000) delete state.clients[id];
 }
 
 const ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
 export function newCode() {
+  const b = randomBytes(6);
   let s = '';
-  for (let i = 0; i < 6; i++) s += ALPHABET[Math.floor(Math.random() * ALPHABET.length)];
+  for (let i = 0; i < 6; i++) s += ALPHABET[b[i] % ALPHABET.length];
   return s;
 }
+export const newHostKey = () => randomBytes(18).toString('base64url');
 export const CODE_RE = /^[A-HJKMNP-Z2-9]{6}$/;

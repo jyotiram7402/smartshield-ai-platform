@@ -1,34 +1,41 @@
+import { timingSafeEqual } from 'crypto';
 import { NextResponse } from 'next/server';
-import { CODE_RE, loadRoom, prune, saveRoom, storeKind } from '@/lib/room-store';
+import { CODE_RE, countViewers, loadRoom, prune, saveRoom, storeKind } from '@/lib/room-store';
 import { cleanAttack, cleanConfig, roomView } from '@/app/api/room/shared';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
 type Ctx = { params: { code: string } };
-const notFound = () => NextResponse.json({ ok: false, error: 'not_found' }, { status: 404 });
+const notFound = () => NextResponse.json({ ok: false, error: 'not_found' }, { status: 404, headers: { 'cache-control': 'no-store' } });
 
-/** Current room state. `?client=` marks this device as seen (written at most every 5 s). */
-export async function GET(req: Request, { params }: Ctx) {
+function sameKey(a: unknown, b: unknown) {
+  if (typeof a !== 'string' || typeof b !== 'string' || !b || a.length !== b.length) return false;
+  return timingSafeEqual(Buffer.from(a), Buffer.from(b));
+}
+
+/**
+ * Current room state. Every phone polls the same URL, so Vercel's CDN may serve
+ * it for up to 1 s: a full room of phones costs about one database read a second.
+ */
+export async function GET(_req: Request, { params }: Ctx) {
   const code = params.code.toUpperCase();
   if (!CODE_RE.test(code)) return notFound();
   try {
     const state = await loadRoom(code);
     if (!state) return notFound();
     const now = Date.now();
-    const client = new URL(req.url).searchParams.get('client')?.slice(0, 40);
-    if (client && now - (state.clients[client] || 0) > 5000) {
-      state.clients[client] = now;
-      prune(state, now);
-      await saveRoom(code, state);
-    }
-    return NextResponse.json(roomView(code, state, storeKind(), now), { headers: { 'cache-control': 'no-store' } });
+    prune(state, now);
+    const viewers = await countViewers(code);
+    return NextResponse.json(roomView(code, state, storeKind(), viewers, now), {
+      headers: { 'cache-control': 'no-store', 'cdn-cache-control': 'public, s-maxage=1, stale-while-revalidate=1' },
+    });
   } catch (e) {
-    return NextResponse.json({ ok: false, error: (e as Error).message }, { status: 500 });
+    return NextResponse.json({ ok: false, error: (e as Error).message }, { status: 500, headers: { 'cache-control': 'no-store' } });
   }
 }
 
-/** Apply one command: launch, stop or config. */
+/** Presenter commands: launch, stop or config. Needs the room's host key. */
 export async function POST(req: Request, { params }: Ctx) {
   const code = params.code.toUpperCase();
   if (!CODE_RE.test(code)) return notFound();
@@ -37,6 +44,7 @@ export async function POST(req: Request, { params }: Ctx) {
   try {
     const state = await loadRoom(code);
     if (!state) return notFound();
+    if (!sameKey(body.hostKey, state.hostKey)) return NextResponse.json({ ok: false, error: 'not_presenter' }, { status: 403 });
     const now = Date.now();
     prune(state, now);
     if (body.type === 'launch') {
@@ -54,10 +62,9 @@ export async function POST(req: Request, { params }: Ctx) {
     } else {
       return NextResponse.json({ ok: false, error: 'unknown_command' }, { status: 400 });
     }
-    if (typeof body.clientId === 'string') state.clients[body.clientId.slice(0, 40)] = now;
     state.v += 1;
     await saveRoom(code, state);
-    return NextResponse.json(roomView(code, state, storeKind(), now));
+    return NextResponse.json(roomView(code, state, storeKind(), await countViewers(code), now));
   } catch (e) {
     return NextResponse.json({ ok: false, error: (e as Error).message }, { status: 500 });
   }

@@ -6,7 +6,7 @@ import { useSearchParams } from 'next/navigation';
 import { RefreshCw } from 'lucide-react';
 import type { SiteId } from '@/lib/engine/types';
 import { ensureSimulation, useSim } from '@/lib/store';
-import { LinkedTag } from '@/components/layout/device-link';
+import { LiveTag } from '@/components/layout/live-demo';
 import { cn } from '@/lib/utils';
 
 /**
@@ -55,7 +55,7 @@ export function SiteShell({ siteId, brand, className, children }: { siteId: Site
       <Suspense fallback={null}>
         <StatusGate siteId={siteId} brand={brand}>{children}</StatusGate>
       </Suspense>
-      <LinkedTag />
+      <LiveTag />
     </div>
   );
 }
